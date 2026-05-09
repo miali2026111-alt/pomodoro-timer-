@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>专注时钟</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #171B26;
+      --card: #1E2433;
+      --primary: #D4F6DD;
+      --primary-dim: rgba(212, 246, 221, 0.2);
+      --text: #4F5E73;
+      --text-light: #62778C;
+      --ring-bg: #2A3241;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Outfit', sans-serif;
+      background: var(--bg);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    .container {
+      text-align: center;
+      padding: 2rem;
+    }
+
+    h1 {
+      font-size: 1.5rem;
+      font-weight: 600;
+      margin-bottom: 0.5rem;
+      letter-spacing: 0.05em;
+      color: var(--primary);
+    }
+
+    .session-label {
+      font-size: 1rem;
+      color: var(--text-light);
+      margin-bottom: 2rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+
+    .timer-wrapper {
+      position: relative;
+      width: 320px;
+      height: 320px;
+      margin: 0 auto 2rem;
+    }
+
+    .timer-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      background: conic-gradient(var(--primary) var(--progress, 100%), var(--ring-bg) var(--progress, 100%));
+      mask: radial-gradient(transparent 55%, black 56%, black 70%, transparent 71%);
+      -webkit-mask: radial-gradient(transparent 55%, black 56%, black 70%, transparent 71%);
+      transition: --progress 0.3s linear;
+    }
+
+    .timer-display {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: var(--card);
+      border-radius: 50%;
+      border: 2px solid var(--ring-bg);
+    }
+
+    .time {
+      font-size: 5rem;
+      font-weight: 700;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+      color: var(--primary);
+    }
+
+    .controls {
+      display: flex;
+      gap: 1rem;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    button {
+      font-family: 'Outfit', sans-serif;
+      font-size: 1rem;
+      font-weight: 600;
+      padding: 0.75rem 2rem;
+      border: none;
+      border-radius: 50px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: var(--bg);
+    }
+
+    .btn-primary:hover {
+      background: #b8edc8;
+      transform: scale(1.05);
+    }
+
+    .btn-secondary {
+      background: var(--ring-bg);
+      color: var(--text-light);
+    }
+
+    .btn-secondary:hover {
+      background: #3a4555;
+      transform: scale(1.05);
+    }
+
+    .btn-skip {
+      background: transparent;
+      color: var(--text-light);
+      opacity: 0.6;
+      padding: 0.5rem 1rem;
+      font-size: 0.85rem;
+    }
+
+    .btn-skip:hover {
+      opacity: 1;
+    }
+
+    .tomatoes {
+      margin-top: 2rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+
+    .tomato-icon {
+      font-size: 1.5rem;
+      transition: transform 0.3s ease;
+      filter: hue-rotate(90deg) saturate(0.6);
+    }
+
+    .tomato-icon.earned {
+      animation: pop 0.4s ease;
+    }
+
+    @keyframes pop {
+      0% { transform: scale(0.5); opacity: 0; }
+      50% { transform: scale(1.2); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    .tomato-count {
+      font-size: 1.25rem;
+      color: var(--primary);
+    }
+
+    .settings {
+      position: fixed;
+      top: 1rem;
+      right: 1rem;
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .settings button {
+      padding: 0.5rem;
+      font-size: 0.8rem;
+      opacity: 0.6;
+    }
+
+    .settings button:hover {
+      opacity: 1;
+    }
+
+    .pulse {
+      animation: pulse 0.5s ease-in-out;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.02); }
+    }
+
+    .break-mode .timer-display {
+      background: linear-gradient(135deg, #1a2a22, var(--card));
+      border-color: var(--primary-dim);
+    }
+
+    .break-mode .session-label {
+      color: var(--primary);
+    }
+
+    .break-mode .time {
+      color: var(--text-light);
+    }
+  </style>
+</head>
+<body>
+  <div class="container" id="app">
+    <h1>专注时钟</h1>
+    <div class="session-label" id="sessionLabel">专注</div>
+
+    <div class="timer-wrapper" id="timerWrapper">
+      <div class="timer-ring" id="timerRing"></div>
+      <div class="timer-display">
+        <div class="time" id="timeDisplay">25:00</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="btn-primary" id="startBtn">开始</button>
+      <button class="btn-secondary" id="resetBtn">重置</button>
+      <button class="btn-skip" id="skipBtn">跳过</button>
+    </div>
+
+    <div class="tomatoes">
+      <div class="tomato-icon">&#127813;</div>
+      <div class="tomato-count" id="tomatoCount">0</div>
+    </div>
+  </div>
+
+  <script>
+    const WORK_TIME = 25 * 60;
+    const SHORT_BREAK = 5 * 60;
+    const LONG_BREAK = 15 * 60;
+    const SESSIONS_BEFORE_LONG_BREAK = 4;
+
+    let state = {
+      mode: 'work',
+      timeLeft: WORK_TIME,
+      isRunning: false,
+      completedPomodoros: 0,
+      sessionsInCycle: 0,
+      intervalId: null
+    };
+
+    const elements = {
+      app: document.getElementById('app'),
+      timerWrapper: document.getElementById('timerWrapper'),
+      timerRing: document.getElementById('timerRing'),
+      timeDisplay: document.getElementById('timeDisplay'),
+      sessionLabel: document.getElementById('sessionLabel'),
+      startBtn: document.getElementById('startBtn'),
+      resetBtn: document.getElementById('resetBtn'),
+      skipBtn: document.getElementById('skipBtn'),
+      tomatoCount: document.getElementById('tomatoCount')
+    };
+
+    let audioContext = null;
+
+    function initAudio() {
+      if (!audioContext) {
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      }
+    }
+
+    function playBell() {
+      initAudio();
+      const osc = audioContext.createOscillator();
+      const gain = audioContext.createGain();
+
+      osc.connect(gain);
+      gain.connect(audioContext.destination);
+
+      osc.frequency.setValueAtTime(830, audioContext.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(415, audioContext.currentTime + 0.8);
+
+      gain.gain.setValueAtTime(0.3, audioContext.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, audioContext.currentTime + 0.8);
+
+      osc.start(audioContext.currentTime);
+      osc.stop(audioContext.currentTime + 0.8);
+    }
+
+    function formatTime(seconds) {
+      const m = Math.floor(seconds / 60).toString().padStart(2, '0');
+      const s = (seconds % 60).toString().padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function updateDisplay() {
+      elements.timeDisplay.textContent = formatTime(state.timeLeft);
+
+      const totalTime = state.mode === 'work' ? WORK_TIME :
+                        state.mode === 'shortBreak' ? SHORT_BREAK : LONG_BREAK;
+      const progress = (state.timeLeft / totalTime) * 100;
+      elements.timerRing.style.setProperty('--progress', `${progress}%`);
+
+      elements.sessionLabel.textContent =
+        state.mode === 'work' ? '专注' :
+        state.mode === 'shortBreak' ? '短休息' : '长休息';
+
+      if (state.mode !== 'work') {
+        elements.app.classList.add('break-mode');
+      } else {
+        elements.app.classList.remove('break-mode');
+      }
+
+      elements.startBtn.textContent = state.isRunning ? '暂停' : '开始';
+      elements.tomatoCount.textContent = state.completedPomodoros;
+    }
+
+    function notify(message) {
+      if (Notification.permission === 'granted') {
+        new Notification('专注时钟', { body: message, icon: '&#127813;' });
+      }
+    }
+
+    function requestNotificationPermission() {
+      if ('Notification' in window && Notification.permission === 'default') {
+        Notification.requestPermission();
+      }
+    }
+
+    function tick() {
+      if (state.timeLeft > 0) {
+        state.timeLeft--;
+        updateDisplay();
+      } else {
+        completeSession();
+      }
+    }
+
+    function completeSession() {
+      clearInterval(state.intervalId);
+      state.isRunning = false;
+      state.intervalId = null;
+
+      playBell();
+
+      if (state.mode === 'work') {
+        state.completedPomodoros++;
+        state.sessionsInCycle++;
+        notify('专注结束，休息一下吧');
+
+        if (state.sessionsInCycle >= SESSIONS_BEFORE_LONG_BREAK) {
+          state.mode = 'longBreak';
+          state.timeLeft = LONG_BREAK;
+          state.sessionsInCycle = 0;
+        } else {
+          state.mode = 'shortBreak';
+          state.timeLeft = SHORT_BREAK;
+        }
+      } else {
+        notify('休息结束，继续专注');
+        state.mode = 'work';
+        state.timeLeft = WORK_TIME;
+      }
+
+      updateDisplay();
+    }
+
+    function start() {
+      initAudio();
+      requestNotificationPermission();
+
+      if (state.isRunning) {
+        clearInterval(state.intervalId);
+        state.isRunning = false;
+      } else {
+        state.isRunning = true;
+        state.intervalId = setInterval(tick, 1000);
+      }
+      updateDisplay();
+    }
+
+    function reset() {
+      clearInterval(state.intervalId);
+      state.isRunning = false;
+      state.intervalId = null;
+      state.timeLeft = state.mode === 'work' ? WORK_TIME :
+                       state.mode === 'shortBreak' ? SHORT_BREAK : LONG_BREAK;
+      updateDisplay();
+    }
+
+    function skip() {
+      clearInterval(state.intervalId);
+      state.isRunning = false;
+      state.intervalId = null;
+      completeSession();
+    }
+
+    elements.startBtn.addEventListener('click', start);
+    elements.resetBtn.addEventListener('click', reset);
+    elements.skipBtn.addEventListener('click', skip);
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && state.isRunning) {
+        // Keep timer running in background
+      }
+    });
+
+    updateDisplay();
+  </script>
+</body>
+</html>
